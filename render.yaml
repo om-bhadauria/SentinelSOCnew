@@ -10,17 +10,17 @@ services:
       - key: NODE_ENV
         value: production
       - key: PORT
-        value: 4000
+        value: "4000"
       - key: INIT_DB
-        value: false
+        value: "false"
       - key: USE_REDIS
-        value: false
+        value: "false"
       - key: DEMO_MODE
-        value: false
+        value: "false"
       - key: AUTO_RESPONDER_ENABLED
-        value: false
+        value: "false"
       - key: DRY_RUN
-        value: true
+        value: "true"
       - key: CORS_ORIGIN
         sync: false
       - key: JWT_SECRET

@@ -9,9 +9,14 @@ if (!databaseUrl && process.env.NODE_ENV === 'production') {
 }
 
 // Expecting DATABASE_URL in environment, falling back only in development
+// In production, enable TLS certificate verification (rejectUnauthorized: true).
+// In development, SSL is disabled for local PostgreSQL compatibility.
+// Do not set rejectUnauthorized: false in production as it disables certificate verification.
 const pool = new Pool({
     connectionString: databaseUrl || 'postgresql://socadmin:socpassword@localhost:5432/sentinelsoc',
-    ssl: process.env.NODE_ENV === 'production' ? { rejectUnauthorized: false } : false,
+    ssl: process.env.NODE_ENV === 'production' ? { rejectUnauthorized: true } : false,
+    max: 5,
+    connectionTimeoutMillis: 5000,
 });
 
 pool.on('error', (err, _client) => {

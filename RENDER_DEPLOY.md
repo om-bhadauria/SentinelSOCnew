@@ -29,7 +29,7 @@ This project is ready for Render Blueprint deployment with `render.yaml`.
      - Rotate the database password immediately after initial deployment verification.
    - **Safer Alternatives (not available on Free M0)**:
      - Atlas VPC Peering (requires M10+ cluster and matching cloud provider/region).
-     - AWS PrivateLink / Azure Private Link / GCP Private Service Connect (paid tiers).
+     - AWS PrivateLink / Azure PrivateLink / GCP Private Service Connect (paid tiers).
      - Atlas IP Access List with static Render IPs (not available on Free tier).
 4. Copy the connection string
 5. Format: `mongodb+srv://user:pass@cluster0.xxxxx.mongodb.net/sentinelsoc`
@@ -37,6 +37,18 @@ This project is ready for Render Blueprint deployment with `render.yaml`.
 ### 3. Generate Secrets
 - `JWT_SECRET`: `openssl rand -base64 32` (32+ characters)
 - `DEMO_ADMIN_PASS`: Strong password for demo admin account
+
+**Windows PowerShell 5.1+ secret generation:**
+```powershell
+# JWT_SECRET (32+ chars)
+[System.Convert]::ToBase64String((1..32 | ForEach-Object { Get-Random -Minimum 0 -Maximum 256 }))
+# Or using OpenSSL if available:
+# openssl rand -base64 32
+
+# DEMO_ADMIN_PASS - generate a strong password
+$secure = [System.Web.Security.Membership]::GeneratePassword(24, 4)
+# Or use a password manager to generate and store securely
+```
 
 ## Required Secrets During Blueprint Setup
 
@@ -48,7 +60,7 @@ MONGO_URI             # MongoDB Atlas connection string
 JWT_SECRET            # Generated secret (or let Render generate)
 DEMO_ADMIN_PASS       # Your chosen admin password
 VT_API_KEY            # Optional: VirusTotal API key (leave blank for demo)
-CORS_ORIGIN           # https://sentinelsoc-dashboard.onrender.com (or your custom domain)
+CORS_ORIGIN           # https://sentinelsoc-dashboard-dauo.onrender.com (or your custom domain)
 ```
 
 ## Deploy Steps
@@ -63,10 +75,19 @@ CORS_ORIGIN           # https://sentinelsoc-dashboard.onrender.com (or your cust
 ## After Deployment
 
 ```text
-Frontend: https://sentinelsoc-dashboard.onrender.com
-Backend:  https://sentinelsoc-api.onrender.com
-Health:   https://sentinelsoc-api.onrender.com/health
+Frontend: https://sentinelsoc-dashboard-dauo.onrender.com
+Backend:  https://sentinelsoc-api-dauo.onrender.com
+Health:   https://sentinelsoc-api-dauo.onrender.com/health
 ```
+
+### Health Endpoints
+
+| Endpoint | Purpose | Used By |
+|----------|---------|---------|
+| `GET /health` | Lightweight liveness probe. Returns `{ "status": "ok", "timestamp": "..." }` immediately. No external dependencies. | Render `healthCheckPath` |
+| `GET /health/detailed` | Operational diagnostics. Checks Redis (if enabled) and rules engine. Returns `{ "status": "UP", "redis_connected": "...", "rules_active": true }`. | Operators, monitoring |
+
+> **Note**: `/health` does not verify database connectivity. `/health/detailed` is not used by Render's liveness probe.
 
 Login credentials:
 ```text
@@ -87,13 +108,31 @@ Password: [your DEMO_ADMIN_PASS value]
 
 ## Database Initialization (Manual)
 
+**⚠️ IMPORTANT:** Production schema initialization requires explicit approval. This is a one-time manual step after infrastructure is provisioned.
+
 On first deployment, you must initialize the PostgreSQL schema:
 
 1. Connect to your Neon database using `psql` or a SQL client.
-2. Run the schema from `backend/src/db/init.sql`:
-   ```bash
-   psql "$DATABASE_URL" -f backend/src/db/init.sql
-   ```
+2. Run the core schema from `backend/src/db/init.sql`:
+
+**Linux/macOS/Git Bash:**
+```bash
+# Step 1: Core schema (required)
+psql "$DATABASE_URL" -f backend/src/db/init.sql
+
+# Step 2: Report history migration (required for Reporting feature)
+psql "$DATABASE_URL" -f backend/src/db/migrations/001_report_history.sql
+```
+
+**Windows PowerShell 5.1+:**
+```powershell
+# Step 1: Core schema (required)
+psql $env:DATABASE_URL -f backend/src/db/init.sql
+
+# Step 2: Report history migration (required for Reporting feature)
+psql $env:DATABASE_URL -f backend/src/db/migrations/001_report_history.sql
+```
+
 3. MongoDB collections are created automatically on first write.
 
 ## Free Tier Limitations

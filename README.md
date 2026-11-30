@@ -8,8 +8,8 @@ SentinelSOC is a modern cybersecurity dashboard that simulates real-world Securi
 
 ## 🔗 Live Demo & Repository
 
-- **Live Demo:** https://sentinelsoc-dashboard.onrender.com
-- **Repository:** https://github.com/om-bhadauria/Project.2.-SentinalSOC
+- **Deployment URL:** https://sentinelsoc-dashboard-dauo.onrender.com
+- **Repository:** https://github.com/om-bhadauria/SentinelSOCnew
 
 ---
 
@@ -117,12 +117,8 @@ DEMO_MODE=true
 DRY_RUN=true
 AUTO_RESPONDER_ENABLED=false
 USE_REDIS=false
-DB_HOST=localhost
-DB_PORT=5432
-DB_USER=socadmin
-DB_PASSWORD=socpassword
-DB_NAME=sentinelsoc
-MONGODB_URI=mongodb://localhost:27017/sentinelsoc
+DATABASE_URL=postgresql://socadmin:socpassword@localhost:5432/sentinelsoc
+MONGO_URI=mongodb://localhost:27017/sentinelsoc
 FRONTEND_URL=http://localhost:5173
 ```
 
@@ -143,11 +139,22 @@ npm install
 ```
 
 ### 4. Initialize Database
+The PostgreSQL schema is initialized automatically on backend startup when `INIT_DB` is not set to `false`.
+
+For local development (default `INIT_DB=false` in `.env.example`), run the schema manually:
 ```bash
-# Seed initial schema and admin user
-cd backend
-npm run db:init
+# Initialize PostgreSQL schema (one-time setup)
+psql "postgresql://socadmin:socpassword@localhost:5432/sentinelsoc" -f backend/src/db/init.sql
 ```
+
+**Required: Report History Migration**
+The `report_history` table is required for the Reporting feature (persistent report generation history with organization isolation). Four authenticated API endpoints and the frontend ReportingPage depend on this table. After running `init.sql`, you must execute the migration:
+```bash
+# Run report history migration (required, one-time)
+psql "postgresql://socadmin:socpassword@localhost:5432/sentinelsoc" -f backend/src/db/migrations/001_report_history.sql
+```
+
+MongoDB collections are created automatically on first write.
 
 ### 5. Start Backend & Frontend
 In Terminal 1 (Backend):
@@ -176,6 +183,8 @@ npm run dev
 
 | Method | Endpoint | Description | Auth Required |
 |--------|----------|-------------|---------------|
+| `GET` | `/health` | Lightweight liveness probe (used by Render) | No |
+| `GET` | `/health/detailed` | Operational diagnostics (rules engine, Redis) | No |
 | `POST` | `/api/auth/login` | Authenticate and obtain signed JWT | No (Rate limited: 20/15min) |
 | `POST` | `/api/auth/logout` | Invalidate session | No |
 | `GET` | `/api/dashboard/summary` | Consolidated metrics, alerts, incidents, trends | Yes (Bearer Token) |
@@ -186,6 +195,24 @@ npm run dev
 | `GET` | `/api/alerts` | Query security alerts | Yes (Bearer Token) |
 | `GET` | `/api/incidents` | Query escalated incidents | Yes (Bearer Token) |
 | `POST` | `/api/scan/url` | Submit URL for phishing evaluation | Yes (Bearer Token) |
+
+---
+
+## 🏥 Health Endpoints
+
+### `/health` — Lightweight Liveness Probe
+- **Purpose**: Used by Render's `healthCheckPath` to determine if the backend process is alive.
+- **Behavior**: Returns `{ "status": "ok", "timestamp": "..." }` immediately.
+- **Dependencies**: None. Does not check database, Redis, or rules engine connectivity.
+- **Note**: A 200 response from `/health` only proves the Node.js process is running. It does not verify database connectivity or production readiness.
+
+### `/health/detailed` — Operational Diagnostics
+- **Purpose**: Provides detailed readiness information for operators and monitoring.
+- **Behavior**: Returns `{ "status": "UP", "timestamp": "...", "redis_connected": "...", "rules_active": true }`.
+- **Dependencies**: Checks Redis connectivity (if `USE_REDIS=true`) and rules engine alert availability.
+- **Note**: Not used as a Render liveness probe. Does not expose secrets or sensitive infrastructure details.
+
+> **Important**: Neither endpoint proves that the application is fully production-ready. Database schema initialization, external service connectivity, and environment configuration must be verified separately.
 
 ---
 

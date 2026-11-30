@@ -14,12 +14,12 @@ DEMO_ADMIN_PASS = os.environ.get("DEMO_ADMIN_PASS")
 
 def check_health():
     try:
-        res = requests.get(f"{BACKEND_URL}/healthz", timeout=3)
+        res = requests.get(f"{BACKEND_URL}/health", timeout=3)
         if res.status_code == 200:
-            print("[+] Backend /healthz is UP")
+            print("[+] Backend /health is UP")
             return True
         else:
-            print(f"[-] Backend /healthz returned non-200: {res.status_code}")
+            print(f"[-] Backend /health returned non-200: {res.status_code}")
             return False
     except requests.ConnectionError:
         print("[-] Fatal: Backend is unreachable. Please start it on port 4000.")

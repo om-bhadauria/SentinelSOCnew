@@ -25,7 +25,7 @@ app.use((req, res, next) => {
 app.use(helmet());
 
 // CORS configuration (whitelist localhost or specified origin)
-const allowedOrigins = config.corsOrigin.split(',');
+const allowedOrigins = config.corsOrigin;
 app.use(cors({
   origin: function (origin, callback) {
     if (!origin || allowedOrigins.includes(origin)) {
@@ -45,7 +45,7 @@ app.use(morgan('combined', {
   stream: { write: message => logger.info(message.trim()) }
 }));
 
-// Health check
+// Health check - lightweight liveness endpoint for Render healthCheckPath
 app.get('/health', (req, res) => res.json({ status: 'ok', timestamp: new Date().toISOString() }));
 app.get('/metrics', (req, res) => {
     // Basic service metrics placeholder, compatible with Prometheus scrapers
@@ -60,7 +60,9 @@ sentinelsoc_api_uptime_seconds ${process.uptime()}
 sentinelsoc_api_memory_heap_used_bytes ${memUsage.heapUsed}
     `.trim());
 });
-app.use('/healthz', require('./routes/health'));
+
+// Detailed diagnostic health endpoint (not used by Render healthCheckPath)
+app.use('/health/detailed', require('./routes/health'));
 
 // API Routes
 app.use('/api', apiRoutes);

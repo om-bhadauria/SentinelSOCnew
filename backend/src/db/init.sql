@@ -1,5 +1,8 @@
 -- Database Schema Init for SentinelSOC
 
+-- UUIDs are generated application-side via crypto.randomUUID() (Node.js built-in).
+-- No database-side UUID generation extension is required.
+
 CREATE TABLE IF NOT EXISTS scan_jobs (
     id UUID PRIMARY KEY,
     url VARCHAR(2048) NOT NULL,

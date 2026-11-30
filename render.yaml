@@ -39,11 +39,12 @@ services:
   - type: web
     name: sentinelsoc-dashboard
     runtime: static
+    plan: free
     buildCommand: cd frontend && npm ci && npm run build
     staticPublishPath: frontend/dist
     envVars:
       - key: VITE_API_URL
-        value: https://sentinelsoc-api.onrender.com/api
+        value: https://sentinelsoc-api-dauo.onrender.com/api
     routes:
       - type: rewrite
         source: /*

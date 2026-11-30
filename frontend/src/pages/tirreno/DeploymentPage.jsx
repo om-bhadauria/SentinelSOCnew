@@ -133,7 +133,7 @@ docker-compose logs -f frontend`} />
         <CardContent>
           <CodeBlock code={`# Required
 DATABASE_URL=postgresql://user:pass@localhost:5432/sentinelsoc
-MONGODB_URI=mongodb://localhost:27017/sentinelsoc
+MONGO_URI=mongodb://localhost:27017/sentinelsoc
 REDIS_URL=redis://localhost:6379
 JWT_SECRET=[generate with: openssl rand -base64 32]
 JWT_EXPIRY=8h

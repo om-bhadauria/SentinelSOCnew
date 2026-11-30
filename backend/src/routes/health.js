@@ -4,8 +4,10 @@ const queueService = require('../services/queueService');
 const rulesEngine = require('../services/rulesEngine');
 const logger = require('../utils/logger');
 
-router.get('/healthz', async (req, res) => {
-    // Basic liveness check
+router.get('/', async (req, res) => {
+    // Detailed diagnostic health check - checks dependencies
+    // Note: This is NOT the Render healthCheckPath endpoint.
+    // Render uses /health (lightweight liveness). This endpoint checks Redis and rules engine.
     let alertsLength = 0;
     try { alertsLength = (await rulesEngine.getAlerts()).length; } catch (err) { logger.debug('Failed to get alerts for health check:', err.message); }
 
@@ -16,7 +18,7 @@ router.get('/healthz', async (req, res) => {
         rules_active: alertsLength >= 0
     };
     
-    // Attempting a pseudo-readiness fail if redis was requested but is completely dead
+    // Pseudo-readiness fail if redis was requested but is completely dead
     if (queueService.useRedis && !queueService.redisClient?.isReady) {
        return res.status(503).json({...health, status: 'DOWN', error: 'Redis unready'});
     }

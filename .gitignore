@@ -41,3 +41,8 @@ stderr*.txt
 **/playwright-report/
 # Local machine marker
 /query
+
+# Internal audit scripts (not for public release)
+check_dirs.ps1
+check_large.ps1
+check_tracked.ps1

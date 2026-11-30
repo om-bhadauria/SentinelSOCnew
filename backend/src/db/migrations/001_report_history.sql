@@ -1,5 +1,14 @@
 -- Report History Table Migration
 -- Additive migration for persistent report history with organization isolation
+--
+-- This migration uses gen_random_uuid() which is a built-in PostgreSQL function
+-- available since PostgreSQL 13. No pgcrypto extension is required for this function.
+--
+-- Minimum supported PostgreSQL version: 15 (supported as of November 2026).
+-- PostgreSQL 13 and 14 are no longer supported upstream.
+-- Recommended: PostgreSQL 16+ when available.
+-- Neon PostgreSQL: gen_random_uuid() is available by default in PostgreSQL 13+.
+-- This migration is NOT executed automatically. Run manually after provisioning the database.
 
 CREATE TABLE IF NOT EXISTS report_history (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),

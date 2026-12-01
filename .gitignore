@@ -46,3 +46,10 @@ stderr*.txt
 check_dirs.ps1
 check_large.ps1
 check_tracked.ps1
+
+# Screenshot automation scripts (local only, contain demo password attempts)
+capture-screenshots.js
+frontend/capture-screenshots.cjs
+
+# Frontend docs duplicate (local artifact)
+frontend/docs/
